@@ -22,6 +22,7 @@ class SolidOidcClient
     private ?string $privateKey = null;
     private ?array $publicKeyJwk = null;
     private array $jwks = [];
+    private array $scopes = ['openid', 'webid'];
 
     /**
      * Constructor
@@ -82,17 +83,20 @@ class SolidOidcClient
      * @return string The authorization URL
      * @throws SolidOidcException If discovery document is not loaded
      */
-    public function getAuthorizationUrl(string $state, array $scopes = ['openid', 'profile']): string
+    public function getAuthorizationUrl(string $state, array $scopes = null): string
     {
         if (empty($this->discoveryDocument)) {
             throw SolidOidcException::authenticationFailed('Discovery document not loaded. Call discover() first.');
         }
         
+        // Use provided scopes or default to instance scopes
+        $requestScopes = $scopes ?? $this->scopes;
+        
         $params = [
             'response_type' => 'code',
             'client_id' => $this->clientId,
             'redirect_uri' => $this->redirectUri,
-            'scope' => implode(' ', $scopes),
+            'scope' => implode(' ', $requestScopes),
             'state' => $state,
         ];
         
@@ -121,6 +125,7 @@ class SolidOidcClient
             'redirect_uri' => $this->redirectUri,
             'client_id' => $this->clientId,
             'client_secret' => $this->clientSecret,
+            'scope' => implode(' ', $this->scopes), // Include scope in token request
         ];
         
         // Make token request with DPoP
